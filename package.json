@@ -1,0 +1,26 @@
+{
+  "name": "resource-identity-collapse-lab",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Interactive CUE lab exposing SLO failures hidden by destructive OpenTelemetry resource transforms.",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node src/server.mjs serve",
+    "simulate": "node src/server.mjs simulate",
+    "telemetry": "node src/server.mjs telemetry",
+    "check:model": "cue vet -c=false model/scenario.cue && cue export model/scenario.cue -e output > /dev/null",
+    "test": "node --test",
+    "check": "npm run check:model && npm test"
+  },
+  "keywords": [
+    "observability",
+    "opentelemetry",
+    "cue",
+    "telemetry",
+    "reliability"
+  ],
+  "license": "MIT"
+}

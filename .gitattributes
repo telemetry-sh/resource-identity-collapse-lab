@@ -1,0 +1,4 @@
+# Keep GitHub's language bar focused on the executable CUE model.
+src/server.mjs linguist-vendored
+public/** linguist-vendored
+tests/** linguist-vendored

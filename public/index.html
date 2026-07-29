@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="An interactive CUE lab showing how an OpenTelemetry resource upsert can collapse service identity and hide an SLO breach."
+    />
+    <title>Resource Identity Collapse Lab — telemetry.sh</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="page-grid" aria-hidden="true"></div>
+    <header class="site-header">
+      <a class="brand" href="https://telemetry.sh" aria-label="telemetry.sh home">
+        <span class="brand-mark">t</span>
+        <span>telemetry.sh</span>
+      </a>
+      <div class="header-meta">
+        <span class="status-dot"></span>
+        CUE model · OTLP output
+      </div>
+      <a class="repo-link" href="https://github.com/telemetry-sh/resource-identity-collapse-lab">
+        source ↗
+      </a>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div class="eyebrow">LAB 095 / RESOURCE SEMANTICS</div>
+        <div class="hero-grid">
+          <div>
+            <h1>One label.<br /><em>Eight services.</em><br />Zero warning.</h1>
+            <p class="lede">
+              A Collector <code>upsert</code> looks like harmless normalization. Watch it overwrite
+              <code>service.name</code>, merge independent SLO populations, and make the hottest
+              service disappear inside a healthy-looking average.
+            </p>
+          </div>
+          <div class="hero-finding" id="hero-finding" aria-live="polite">
+            <span class="finding-kicker">loading model</span>
+            <strong>Evaluating CUE…</strong>
+          </div>
+        </div>
+      </section>
+
+      <section class="lab-shell">
+        <aside class="controls">
+          <div class="section-label">01 · Scenario</div>
+          <div class="control">
+            <div class="control-head">
+              <label for="serviceCount">logical services</label>
+              <output id="serviceCountValue">8</output>
+            </div>
+            <input id="serviceCount" name="serviceCount" type="range" min="2" max="12" value="8" />
+          </div>
+          <div class="control">
+            <div class="control-head">
+              <label for="requestsPerService">requests / service</label>
+              <output id="requestsPerServiceValue">5,000</output>
+            </div>
+            <input
+              id="requestsPerService"
+              name="requestsPerService"
+              type="range"
+              min="100"
+              max="20000"
+              step="100"
+              value="5000"
+            />
+          </div>
+          <div class="control split">
+            <div>
+              <div class="control-head">
+                <label for="hotErrorPercent">hot error</label>
+                <output id="hotErrorPercentValue">40%</output>
+              </div>
+              <input id="hotErrorPercent" name="hotErrorPercent" type="range" min="1" max="100" value="40" />
+            </div>
+            <div>
+              <div class="control-head">
+                <label for="baselinePercent">baseline</label>
+                <output id="baselinePercentValue">1%</output>
+              </div>
+              <input id="baselinePercent" name="baselinePercent" type="range" min="0" max="50" value="1" />
+            </div>
+          </div>
+          <div class="control">
+            <div class="control-head">
+              <label for="alertThreshold">alert threshold</label>
+              <output id="alertThresholdValue">10%</output>
+            </div>
+            <input id="alertThreshold" name="alertThreshold" type="range" min="1" max="100" value="10" />
+          </div>
+          <div class="runtime-proof">
+            <span>CUE runtime proof</span>
+            <code id="runtime-proof">connecting…</code>
+          </div>
+        </aside>
+
+        <section class="results">
+          <div class="results-head">
+            <div class="section-label">02 · Identity ledger</div>
+            <div class="legend">
+              <span><i class="truth"></i> breach visible</span>
+              <span><i class="hidden"></i> breach hidden</span>
+            </div>
+          </div>
+          <div class="strategy-grid" id="strategy-grid"></div>
+        </section>
+      </section>
+
+      <section class="service-map">
+        <div class="map-head">
+          <div>
+            <div class="section-label">03 · Collision map</div>
+            <h2>Before the processor, the resource tells the truth.</h2>
+          </div>
+          <p>
+            Each row is an independent SLO population. The dashed line is the alert threshold.
+            The final service is deliberately hot.
+          </p>
+        </div>
+        <div class="service-list" id="service-list"></div>
+      </section>
+
+      <section class="config-section">
+        <div class="config-copy">
+          <div class="section-label">04 · Collector move</div>
+          <h2>One verb changes the incident.</h2>
+          <p>
+            <code>upsert</code> replaces an existing value. <code>insert</code> only fills a missing
+            key. If normalization is mandatory, copy the source identity before replacing it so
+            telemetry.sh can query the preserved dimension.
+          </p>
+          <div class="config-tabs" role="tablist" aria-label="Collector configurations">
+            <button class="tab active" data-config="blind" role="tab" aria-selected="true">blind upsert</button>
+            <button class="tab" data-config="preserve" role="tab" aria-selected="false">preserve first</button>
+            <button class="tab" data-config="safe" role="tab" aria-selected="false">safe insert</button>
+          </div>
+        </div>
+        <div class="code-panel">
+          <div class="code-head">
+            <span>otel-collector.yaml</span>
+            <button id="copy-config">copy</button>
+          </div>
+          <pre><code id="config-code"></code></pre>
+        </div>
+      </section>
+
+      <section class="telemetry-section">
+        <div>
+          <div class="section-label">05 · Ask better questions</div>
+          <h2>The average says “fine.”<br />The preserved resource says “payments.”</h2>
+        </div>
+        <div class="telemetry-copy">
+          <p>
+            Export the scenario as OTLP-shaped metrics, logs, and traces. Correlate
+            <code>lab.resource.identity_collisions</code> with
+            <code>lab.slo.max_error_percent</code>, then break the SLO down by
+            <code>source.service.name</code>.
+          </p>
+          <a id="otlp-link" href="/api/telemetry">open OTLP payload ↗</a>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <span>Built to make invisible telemetry failures reproducible.</span>
+      <a href="https://telemetry.sh">Investigate with telemetry.sh ↗</a>
+    </footer>
+
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>

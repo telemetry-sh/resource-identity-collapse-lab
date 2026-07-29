@@ -1,0 +1,29 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install CUE
+        run: |
+          curl -fsSL https://github.com/cue-lang/cue/releases/download/v0.17.1/cue_v0.17.1_linux_amd64.tar.gz -o /tmp/cue.tar.gz
+          tar -xzf /tmp/cue.tar.gz -C /tmp cue
+          sudo install /tmp/cue /usr/local/bin/cue
+          cue version
+      - run: npm ci
+      - run: npm run check
+      - name: Verify container image
+        run: docker build -t resource-identity-collapse-lab:ci .
